@@ -1,0 +1,216 @@
+# Migration Moved to Shadi Project ✅
+
+## What Was Done
+
+✅ **Migration moved from `shadi_admin` to `shadi` project**
+
+### Changes Made:
+
+#### 1. Migration Created in Shadi Project
+**Location**: `C:\wamp64\www\shadi\database\migrations\2026_01_08_174432_add_address_to_users_table.php`
+
+The migration adds only the `address` field because the users table in the shadi project **already has** these fields:
+- ✅ `phone` - already exists
+- ✅ `dob` - already exists (used instead of `date_of_birth`)
+- ✅ `profile_photo` - already exists (used instead of `avatar`)
+- ✅ `is_active` - already exists
+- ✅ `is_verified` - already exists
+- ✅ `gender` - already exists
+- ✅ `email_verified_at` - already exists
+- ✅ `profile_completed` - already exists
+- ✅ `last_login_at` - already exists
+
+**New field added:**
+- ⭐ `address` - text field for user address
+
+#### 2. Old Migration Deleted
+**Deleted**: `C:\wamp64\www\shadi_admin\database\migrations\2026_01_08_174432_add_additional_fields_to_users_table.php`
+
+#### 3. User Models Updated
+
+**Shadi Project - User Model** (`C:\wamp64\www\shadi\app\Models\User.php`)
+- Added `address` to `$fillable` array
+
+**Shadi Admin - User Model** (`C:\wamp64\www\shadi_admin\app\Models\User.php`)
+- Updated to match shadi database schema
+- Uses `profile_photo` instead of `avatar`
+- Uses `dob` instead of `date_of_birth`
+- Added all necessary fields: `gender`, `photo_privacy`, `profile_completed`, `last_login_at`, `email_verified_at`
+
+#### 4. UserController Updated
+
+**File**: `C:\wamp64\www\shadi_admin\app\Http\Controllers\UserController.php`
+
+Updated to use correct field names:
+- `profile_photo` instead of `avatar`
+- `dob` instead of `date_of_birth`
+- Photo uploads go to `public/images/profile/` (existing shadi directory)
+- Added `gender` field support
+
+#### 5. Edit View Updated
+
+**File**: `C:\wamp64\www\shadi_admin\resources\views\admin\users\edit.blade.php`
+
+Updated to use correct field names:
+- Changed "Avatar" to "Profile Photo"
+- Changed `avatar` input to `profile_photo`
+- Changed `date_of_birth` input to `dob`
+- Added `gender` dropdown field
+- Updated image preview path to `images/profile/`
+
+---
+
+## Database Schema Alignment
+
+### Users Table Fields (Shadi Project)
+
+```
+users table:
+├── id
+├── name
+├── email
+├── phone                    ← Already exists
+├── email_verified_at
+├── password
+├── gender                   ← Already exists (male, female)
+├── dob                      ← Already exists (date of birth)
+├── profile_photo            ← Already exists (photo filename)
+├── address                  ← NEW FIELD ADDED
+├── photo_privacy            ← Already exists (all, members, contacts)
+├── is_active                ← Already exists (boolean)
+├── is_verified              ← Already exists (boolean)
+├── profile_completed        ← Already exists (boolean)
+├── last_login_at            ← Already exists (timestamp)
+├── remember_token
+├── created_at
+└── updated_at
+```
+
+---
+
+## Next Steps to Complete Setup
+
+### Step 1: Run Migration in Shadi Project
+
+Open terminal and run:
+
+```bash
+cd C:\wamp64\www\shadi
+php artisan migrate
+```
+
+This will add the `address` field to the users table.
+
+### Step 2: Configure Shadi Admin Database Connection
+
+Make sure your `shadi_admin` `.env` file points to the **same database** as the shadi project:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=shadi_2          # Same as shadi project
+DB_USERNAME=root
+DB_PASSWORD=your_password
+```
+
+### Step 3: Verify Both Projects Are Connected
+
+1. **Start MySQL in WAMP** (make sure it's running)
+
+2. **Test Shadi Project**:
+   ```bash
+   cd C:\wamp64\www\shadi
+   php artisan migrate
+   php artisan serve --port=8000
+   ```
+
+3. **Test Shadi Admin**:
+   ```bash
+   cd C:\wamp64\www\shadi_admin
+   php artisan serve --port=8001
+   ```
+
+### Step 4: Access User Management
+
+1. Login to admin panel: `http://localhost:8001/admin/login`
+2. Click on "Users" in the sidebar
+3. You'll see all users from the shadi database
+4. Edit users and manage their status
+
+---
+
+## Field Mapping Reference
+
+For developers working on both projects:
+
+| Shadi Admin (Old) | Shadi Project (Actual DB) | Type |
+|-------------------|---------------------------|------|
+| `avatar` | `profile_photo` | string |
+| `date_of_birth` | `dob` | date |
+| `phone` | `phone` | string |
+| `address` | `address` | text (NEW) |
+| `is_active` | `is_active` | boolean |
+| `is_verified` | `is_verified` | boolean |
+| N/A | `gender` | enum (male, female) |
+| N/A | `photo_privacy` | enum |
+| N/A | `profile_completed` | boolean |
+| N/A | `last_login_at` | timestamp |
+
+---
+
+## File Upload Locations
+
+| Upload Type | Directory | Example |
+|-------------|-----------|---------|
+| Profile Photos | `public/images/profile/` | `images/profile/1234567890_photo.jpg` |
+| Photo stored as | Database field value | `1234567890_photo.jpg` (filename only) |
+| Photo URL | Generated by model | `asset('images/profile/' . $user->profile_photo)` |
+
+---
+
+## Important Notes
+
+1. ⚠️ **Both projects must use the SAME database**
+2. ⚠️ All migrations should be created in the **shadi** project
+3. ⚠️ The **shadi_admin** project is just an admin interface to manage shadi data
+4. ⚠️ Profile photos are stored in **shadi project's** `public/images/profile/` directory
+5. ⚠️ When uploading from admin, photos go to shadi_admin's public folder, so you may need to sync or use the same storage
+
+---
+
+## Troubleshooting
+
+### Issue: "Column not found: address"
+
+**Solution**: Run the migration in the shadi project:
+```bash
+cd C:\wamp64\www\shadi
+php artisan migrate
+```
+
+### Issue: "Profile photos not displaying"
+
+**Solution**: Make sure both projects are using the same storage or set up symbolic links:
+```bash
+# Option 1: Use the same public directory
+# Option 2: Set up storage link in both projects
+php artisan storage:link
+```
+
+### Issue: "Database connection refused"
+
+**Solution**: 
+1. Start MySQL in WAMP
+2. Verify database credentials in both `.env` files match
+3. Ensure both projects point to the same database
+
+---
+
+**Updated**: January 8, 2026
+**Status**: ✅ Migration moved successfully
+**Action Required**: Run migration in shadi project
+
+
+
+
